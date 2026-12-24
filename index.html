@@ -72,7 +72,7 @@ summary{cursor:pointer;margin-top:14px}
 <h1>⚽ FIFA/FC Randomize Team Selector</h1>
 <p>Nu vă mai certați pe echipe. Alegeți o ligă, apăsați un buton și jucați.</p>
 <ul style="columns:1">
-<li>FC 24, FC 25, FC 26 și FC 27: cluburi și naționale, masculin și feminin</li>
+<li>FIFA 23, FC 24, FC 25, FC 26 și FC 27: cluburi și naționale, masculin și feminin</li>
 <li>Meci 1 contra 1, turneu și campionat</li>
 <li>Echipe echilibrate, filtru de stele și veto</li>
 <li>Provocări pentru meci, scor și istoric</li>
@@ -92,7 +92,7 @@ summary{cursor:pointer;margin-top:14px}
 <button id="g26" style="background:var(--go);color:var(--goink);font-weight:700">FC 26</button>
 <button id="g25" style="background:var(--go);color:var(--goink);font-weight:700">FC 25</button>
 <button id="g24" style="background:var(--go);color:var(--goink);font-weight:700">FC 24</button>
-<button disabled style="opacity:.5">FIFA 23 (în curând)</button>
+<button id="g23" style="background:var(--go);color:var(--goink);font-weight:700">FIFA 23</button>
 <button disabled style="opacity:.5">FIFA 22 (în curând)</button>
 <button disabled style="opacity:.5">FIFA 21 (în curând)</button>
 </div>
@@ -325,7 +325,7 @@ $("lshare").onclick=()=>{if(Q)send(lines(`⚽ Campionat FC ${V}`,table(),t=>`${t
 let ask;$("awipe").onclick=()=>{if(ask){A=[];allTime()}ask=!ask;$("awipe").textContent=ask?"Sigur? Apasă din nou":"Resetează"};
 const view=id=>{for(const k of["intro","games","app"])$(k).hidden=k!==id;scrollTo(0,0)};
 $("enter").onclick=$("back").onclick=()=>view("games");
-$("g24").onclick=()=>version(24);$("g25").onclick=()=>version(25);$("g26").onclick=()=>version(26);$("g27").onclick=()=>version(27);
+$("g23").onclick=()=>version(23);$("g24").onclick=()=>version(24);$("g25").onclick=()=>version(25);$("g26").onclick=()=>version(26);$("g27").onclick=()=>version(27);
 const DM={"Premier League":"West Ham,Wolves,Burnley|Coventry,Hull,Ipswich",
 "Championship":"Coventry,Hull,Ipswich,Leicester,Oxford United,Sheffield Wednesday|Bolton,Burnley,Cardiff,Lincoln City,West Ham,Wolves",
 "League One":"Bolton,Cardiff,Exeter,Lincoln City,Northampton,Port Vale,Rotherham|Bromley,Cambridge United,Leicester,MK Dons,Notts County,Oxford United,Sheffield Wednesday",
@@ -454,7 +454,43 @@ for(const k in EU24)m24[k]=EU24[k].split(",").filter(t=>club24.has(t));
 m24["Naționale"]=N25;for(const t of N25)rm24[t]=rm24[t]||5;m24[ALL]=all(m24);
 f24["Naționale"]=NF25.filter(t=>t!=="Finlanda").concat("Belgia");for(const t of f24["Naționale"])rf24[t]=rf24[t]||6;f24[ALL]=all(f24);
 const FC24={M:m24,Fm:f24,RM:rm24,RF:rf24,MENU:FC25.MENU};
-function version(v){V=v;({M,Fm,RM,RF,MENU}=v===27?NEW:v===25?FC25:v===24?FC24:OLD);$("ttl").textContent=`FIFA/FC Randomize Team Selector – FC ${v}`;menu();view("app")}
+const D3={"Premier League":"Burnley,Luton,Sheffield United|Leeds,Leicester,Southampton",
+"Championship":"Ipswich,Leeds,Leicester,Plymouth,Sheffield Wednesday,Southampton|Blackpool,Burnley,Luton,Reading,Sheffield United,Wigan",
+"League One":"Blackpool,Carlisle,Leyton Orient,Northampton,Reading,Stevenage,Wigan|Accrington,Forest Green,Ipswich,MK Dons,Morecambe,Plymouth,Sheffield Wednesday",
+"League Two":"Accrington,Forest Green,MK Dons,Morecambe,Notts County,Wrexham|Carlisle,Hartlepool,Leyton Orient,Northampton,Rochdale,Stevenage",
+"La Liga":"Alavés,Granada,Las Palmas|Elche,Espanyol,Valladolid",
+"La Liga 2":"Alcorcón,Eldense,Elche,Valladolid,Racing Ferrol,Espanyol,Amorebieta|Alavés,Granada,Ibiza,Las Palmas,Lugo,Málaga,Ponferradina",
+"Serie A":"Cagliari,Frosinone,Genoa|Cremonese,Sampdoria,Spezia",
+"Serie B":"Catanzaro,Cremonese,Feralpisalò,Lecco,Reggiana,Sampdoria,Spezia|Benevento,Cagliari,Frosinone,Genoa,Perugia,Reggina,SPAL",
+"Bundesliga":"Darmstadt,Heidenheim|Hertha Berlin,Schalke 04",
+"2. Bundesliga":"Schalke 04,Hertha Berlin,Elversberg,Osnabrück,Wehen Wiesbaden|Heidenheim,Arminia Bielefeld,Darmstadt,Jahn Regensburg,Sandhausen",
+"3. Liga":"Arminia Bielefeld,Jahn Regensburg,Preußen Münster,Ulm,Sandhausen,Unterhaching,VfB Lübeck|FSV Zwickau,SpVgg Bayreuth,Elversberg,Meppen,VfB Oldenburg,Osnabrück,Wehen Wiesbaden",
+"Ligue 1":"Metz,Le Havre|Ajaccio,Angers,Auxerre,Troyes","Ligue 2":"Ajaccio,Auxerre,Angers,Troyes,Concarneau,Dunkerque|Chamois Niortais,Dijon,Metz,Sochaux,Le Havre,Nîmes",
+"Eredivisie":"Almere City,Heracles,PEC Zwolle|Emmen,Groningen,Cambuur","Liga Portugal":"Estrela Amadora,Farense,Moreirense|Marítimo,Paços de Ferreira,Santa Clara",
+"Belgia":"RWD Molenbeek|Oostende,Seraing,Zulte Waregem","Süper Lig":"Rizespor,Pendikspor,Samsunspor|Giresunspor,Ümraniyespor","Scoția":"Dundee|Dundee United",
+"Saudi Pro League":"Al Ahli,Al Hazem,Al Okhdood,Al Riyadh|Al Adalah,Al Batin","MLS":"St. Louis City|","Austria":"Blau-Weiß Linz|Ried",
+"Elveția":"Lausanne,Stade Lausanne,Yverdon|Sion","Danemarca":"Hvidovre,Vejle|AC Horsens,AaB","Suedia":"Brommapojkarna,Halmstad|GIF Sundsvall,Helsingborg",
+"Norvegia":"Brann,Stabæk|Jerv,Kristiansund","Polonia":"ŁKS Łódź,Puszcza Niepołomice,Ruch Chorzów|Lechia Gdańsk,Miedź Legnica,Wisła Płock",
+"Liga României":"Dinamo București,Oțelul,Poli Iași|Argeș,Chindia Târgoviște,CS Mioveni","Irlanda":"Cork City|Finn Harps",
+"Argentina":"Belgrano,Instituto|Aldosivi,Patronato","China":"Nantong Zhiyun,Qingdao Hainiu|Guangzhou FC,Guangzhou City,Hebei,Wuhan Zall",
+"India":"Punjab|","Coreea de Sud":"Daejeon Hana Citizen,Gwangju|Gimcheon Sangmu,Seongnam",
+"Restul lumii":"|AFC Richmond,Atlético Nacional,Kaizer Chiefs,Mamelodi Sundowns,Orlando Pirates,Wrexham"};
+const F3={"Women's Super League":"Bristol City|Reading","Frauen-Bundesliga":"Nürnberg,RB Leipzig|Meppen,Turbine Potsdam","Arkema Première Ligue":"Lille,Saint-Étienne|Rodez,Soyaux"};
+const SA="Alianza Lima,Always Ready,Caracas,Cerro Porteño,Colo-Colo,Emelec,Deportivo Táchira,Deportes Tolima,Deportivo Cali,Independiente Petrolero,Independiente del Valle,Libertad,Nacional Montevideo,Olimpia,Peñarol,Sporting Cristal,The Strongest,Universidad Católica (Ecuador),América Mineiro,Atlético Mineiro,Athletico Paranaense,Corinthians,Flamengo,Fortaleza,Palmeiras,RB Bragantino,9 de Octubre,América de Cali,Ayacucho,Barcelona SC,Cerro Largo,Cienciano,Club Nacional,Delfín,Deportivo La Guaira,Estudiantes de Mérida,Everton de Viña,General Caballero,Guabirá,Guaireña,Hermanos Colmenárez,Independiente Medellín,Junior,La Equidad,LDU Quito,Liverpool Montevideo,Metropolitanos,Mushuc Runa,Ñublense,Oriente Petrolero,River Plate (Uruguay),Royal Pari,Sol de América,Sport Boys,Universidad Católica (Chile),Unión Española,Unión La Calera,Montevideo Wanderers,Wilstermann,Atlético Goianiense,Ceará,Cuiabá,Fluminense,Internacional,Santos,São Paulo".split(",");
+const EU23={"Champions League":"Ajax,Napoli,Liverpool,Rangers,Porto,Club Brugge,Bayer Leverkusen,Atlético Madrid,Bayern München,Inter,Barcelona,Viktoria Plzeň,Tottenham,Eintracht Frankfurt,Sporting CP,Marseille,Chelsea,Milan,Red Bull Salzburg,Dinamo Zagreb,Real Madrid,RB Leipzig,Șahtior Donețk,Celtic,Manchester City,Borussia Dortmund,Sevilla,Copenhaga,Paris Saint-Germain,Benfica,Juventus",
+"Europa League":"Arsenal,PSV,Bodø/Glimt,Zürich,Fenerbahçe,Rennes,Dinamo Kiev,Roma,Real Betis,HJK Helsinki,Union Berlin,Union Saint-Gilloise,Braga,Malmö,Real Sociedad,Manchester United,Feyenoord,Midtjylland,Latium (Lazio),Sturm Graz,Freiburg,Nantes,Ferencváros,Monaco,Trabzonspor",
+"Conference League":"West Ham,FCSB,Anderlecht,Silkeborg,Villarreal,Lech Poznań,Austria Viena,Nice,Köln,AZ Alkmaar,Djurgården,Gent,Molde,Shamrock Rovers,Sivasspor,CFR Cluj,Slavia Praga,Başakşehir,Fiorentina,Hearts,Basel"};
+const W3=Object.keys(W).filter(k=>k!=="Liga F"&&k!=="Restul lumii");
+const[m23,rm23]=build(m24,Object.keys(G["Ligi"]),D3,rm24,5),[f23,rf23]=build(f24,W3,F3,rf24,6);
+f23["Restul lumii"]=["Juventus","Real Madrid"];for(const t of f23["Restul lumii"])rf23[t]=rf23[t]||8;
+m23["America de Sud"]=SA;for(const t of SA)rm23[t]=rm23[t]||6;
+const club23=new Set(Object.values(m23).flat());
+for(const k in EU23)m23[k]=EU23[k].split(",").filter(t=>club23.has(t));
+const N23=[...N25,"Austria","Australia","Brazilia","Canada","China"].filter((t,i,a)=>a.indexOf(t)===i);
+m23["Naționale"]=N23;for(const t of N23)rm23[t]=rm23[t]||6;m23[ALL]=all(m23);
+f23["Naționale"]=[...f24["Naționale"],"Brazilia","China"];for(const t of f23["Naționale"])rf23[t]=rf23[t]||6;f23[ALL]=all(f23);
+const FC23={M:m23,Fm:f23,RM:rm23,RF:rf23,MENU:{baieti:[["General",[ALL,"Naționale"]],["Competiții europene",Object.keys(EU23)],["Ligi",[...Object.keys(G["Ligi"]),"America de Sud"]]],fete:[["General",[ALL,"Naționale"]],["Ligi feminine",[...W3,"Restul lumii"]]]}};
+function version(v){V=v;({M,Fm,RM,RF,MENU}=v===27?NEW:v===25?FC25:v===24?FC24:v===23?FC23:OLD);$("ttl").textContent=`FIFA/FC Randomize Team Selector – ${v<24?"FIFA":"FC"} ${v}`;menu();view("app")}
 $("go").onclick=spin;$("gear").onclick=()=>{for(const p of[1,2])$("l"+p).textContent=$("n"+p).value||"Player "+p;$("dlg").showModal()};menu();
 </script>
 </body>
