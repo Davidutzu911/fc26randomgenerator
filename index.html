@@ -72,7 +72,7 @@ summary{cursor:pointer;margin-top:14px}
 <h1>⚽ Generator de echipe FC 26</h1>
 <p>Nu vă mai certați pe echipe. Alegeți o ligă, apăsați un buton și jucați.</p>
 <ul style="columns:1">
-<li>613 echipe masculine și 76 feminine</li>
+<li>613 cluburi și 60 de naționale masculine, plus 76 de echipe feminine</li>
 <li>Meci 1 contra 1, turneu și campionat</li>
 <li>Echipe echilibrate, filtru de stele și veto</li>
 <li>Provocări pentru meci, scor și istoric</li>
@@ -163,9 +163,9 @@ const W={"Women's Super League":"Arsenal,Aston Villa,Brighton,Chelsea,Everton,Le
 "Arkema Première Ligue":"Saint-Étienne,Dijon,Fleury,Le Havre,Montpellier,Nantes,OL Lyonnes,Marseille,Paris FC,Paris Saint-Germain,Lens,Strasbourg",
 "NWSL":"Angel City,Bay FC,Chicago Stars,Houston Dash,Kansas City Current,Gotham FC,North Carolina Courage,Orlando Pride,Portland Thorns,Racing Louisville,San Diego Wave,Seattle Reign,Utah Royals,Washington Spirit",
 "Restul lumii":"Ajax,Benfica,Glasgow City,Juventus,Roma,Rosengård,Slavia Praga,Zürich"};
-const M={...S};M[ALL]=all(M);
+S["Naționale"]="Africa de Sud,Algeria,Anglia,Arabia Saudită,Argentina,Australia,Austria,Belgia,Bosnia și Herțegovina,Brazilia,Canada,Capul Verde,Cehia,Coasta de Fildeș,Columbia,Coreea de Sud,Croația,Curaçao,Danemarca,Ecuador,Egipt,Elveția,Finlanda,Franța,Germania,Ghana,Haiti,Indonezia,Iordania,Irak,Iran,Irlanda,Irlanda de Nord,Islanda,Italia,Japonia,Maroc,Mexic,Norvegia,Noua Zeelandă,Olanda,Panama,Paraguay,Polonia,Portugalia,Qatar,RD Congo,România,Scoția,Senegal,Spania,Statele Unite,Suedia,Tunisia,Turcia,Țara Galilor,Ucraina,Ungaria,Uruguay,Uzbekistan".split(",");const M={...S};M[ALL]=all(M);
 const Fm={};for(const k in W)Fm[k]=W[k].split(",");Fm[ALL]=all(Fm);
-const MENU={baieti:[["General",[ALL]],...Object.entries(G).map(([g,o])=>[g,Object.keys(o)])],fete:[["General",[ALL]],["Ligi feminine",Object.keys(W)]]};
+const MENU={baieti:[["General",[ALL,"Naționale"]],...Object.entries(G).map(([g,o])=>[g,Object.keys(o)])],fete:[["General",[ALL]],["Ligi feminine",Object.keys(W)]]};
 let D=M,last=[];
 const RS={"Premier League":"98777 68777 79988 86877","Championship":"65646 55666 56545 56365 5555","League One":"33322 42243 25222 32332 3313","League Two":"01121 21111 11111 20211 2111",
 "La Liga":"68897 56776 77779 67777","La Liga 2":"46345 43535 54465 42525 55","Serie A":"87676 76988 68865 86766","Serie B":"34443 43345 64633 55463",
@@ -173,7 +173,7 @@ const RS={"Premier League":"98777 68777 79988 86877","Championship":"65646 55666
 "Eredivisie":"76374 53433 53742 663","Liga Portugal":"35477 55455 44755 846","Belgia":"65456 46535 54565 3","Süper Lig":"54676 37854 44345 566","Scoția":"47121 44223 62","Saudi Pro League":"65220 77311 72623 515",
 "MLS":"55556 45444 65553 55455 45455 65545","Austria":"36524 35522 42","Elveția":"66454 45325 22","Danemarca":"54664 13442 23","Suedia":"44243 24343 32354 2","Norvegia":"52322 22542 34333 4","Polonia":"22434 43355 33435 423",
 "Liga României":"23414 35312 34424 3","Irlanda":"10100 10110","Argentina":"45655 67553 65566 55665 67635 66456","Australia":"12111 22121 211","China":"41321 11134 41222 2","India":"20001 00001 0100","Coreea de Sud":"34343 32434 35",
-"Restul lumii":"gfefg efgff dgggf gggfg"};
+"Restul lumii":"gfefg efgff dgggf gggfg","Naționale":"fgjejfhifjgdghhghdhgghfjigddddffefighghdiefgjdffghjggfhfgfhe"};
 const WS={"Women's Super League":"97797 66788 77","Liga F":"37762 59556 68764 6","Frauen-Bundesliga":"65679 57566 6686","Arkema Première Ligue":"56766 69678 55","NWSL":"76778 77777 7777","Restul lumii":"ggehh fee"};
 const est=new Set(),RM={},RF={};
 for(const[src,str,out,w]of[[M,RS,RM,"m"],[Fm,WS,RF,"f"]])for(const k in str){const c=str[k].replace(/ /g,"");if(c.length!==src[k].length)console.error("LEN",k,c.length,src[k].length);
