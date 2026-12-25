@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="FC Random">
 <title>FIFA/FC Randomize Team Selector</title>
 <meta name="claude:search" content="Generator aleatoriu de echipe de fotbal pentru FC 26, sezonul 2025/26. Alegi o ligă sau o competiție europeană și doi jucători primesc câte o echipă la întâmplare. Arată ca o tablă de meci pe gazon.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
@@ -25,10 +28,11 @@ dialog::backdrop{background:#0008}
 :root[data-tema=rosu]{color-scheme:dark;--bg:#3a0a12;--card:#58121e;--ink:#fff0f0;--line:#99333f;--go:#fff;--goink:#58121e}
 :root[data-tema=alb]{color-scheme:light;--bg:#f3f4f6;--card:#fff;--ink:#111827;--line:#c8cdd6;--go:#1d4ed8;--goink:#fff}
 label{display:block;margin-top:10px}
-select,#k1,#k2{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px;font:inherit}
+select,.fld,#k1,#k2{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px;font:inherit}
 .ch{margin:8px 0 0;font-weight:700;border-top:1px solid var(--line);padding-top:8px}
 .ch:empty{display:none}
-#vm[hidden],#vt[hidden],#vc[hidden],#va[hidden],#out[hidden]{display:none}
+#vm[hidden],#vt[hidden],#vc[hidden],#va[hidden],#out[hidden],#onJoin[hidden]{display:none}
+#onBox button{margin:0 6px 6px 0}
 #lshare{width:100%;margin-top:8px}
 .wide{overflow-x:auto}
 table{width:100%;border-collapse:collapse;background:var(--card)}
@@ -119,7 +123,13 @@ summary{cursor:pointer;margin-top:14px}
 <label>Nume (câte unul pe rând)<textarea id="names" rows="4"></textarea></label>
 <button id="start">Începe turneul</button>
 <div id="br" aria-live="polite"></div></div>
-<div id="vc" hidden><h2 id="src2"></h2>
+<div id="vc" hidden><h2>Campionat online, cu cod</h2>
+<div id="onJoin"><label>Numele tău<input id="onName" class="fld" maxlength="20"></label>
+<button id="onNew">Creează campionat</button>
+<label>Codul primit<input id="onCode" class="fld" maxlength="6" autocapitalize="characters" autocomplete="off"></label>
+<button id="onEnter">Intră în campionat</button></div>
+<p id="onMsg" aria-live="polite"></p><div id="onBox"></div>
+<h2>Campionat pe un singur telefon</h2><h2 id="src2"></h2>
 <label>Nume (3–8, câte unul pe rând)<textarea id="lnames" rows="4"></textarea></label>
 <label>Meciuri<select id="legs"><option value="1">Doar tur</option><option value="2">Tur și retur</option></select></label>
 <button id="lstart">Începe campionatul</button>
@@ -558,6 +568,63 @@ const MN21={baieti:[["General",[ALL,"Naționale"]],["Competiții europene",Objec
 const FC21={M:m21,Fm:m21,RM:rm21,RF:rm21,MENU:MN21};
 function version(v){$("gen").disabled=v<23;if(v<23&&C.gen==="fete"){C.gen="baieti";$("gen").value="baieti";apply()}V=v;({M,Fm,RM,RF,MENU}=v===27?NEW:v===25?FC25:v===24?FC24:v===23?FC23:v===22?FC22:v===21?FC21:OLD);$("ttl").textContent=`FIFA/FC Randomize Team Selector – ${v<24?"FIFA":"FC"} ${v}`;menu();view("app")}
 $("go").onclick=spin;$("gear").onclick=()=>{for(const p of[1,2])$("l"+p).textContent=$("n"+p).value||"Player "+p;$("dlg").showModal()};menu();
+
+// Pune aici adresa bazei de date Firebase (Realtime Database), între ghilimele
+const DB_URL="https://randomfootballteams-default-rtdb.europe-west1.firebasedatabase.app";
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}return null};
+let PID=LS("pid");if(!PID){PID="p"+Math.random().toString(36).slice(2,12);LS("pid",PID)}
+let CODE=LS("cod"),last_="",poll,reveal=false;const typed={};
+const say=t=>$("onMsg").textContent=t;
+async function api(path,opt){if(!DB_URL)throw new Error("Campionatul online nu e conectat încă la baza de date.");
+let r;try{r=await fetch(`${DB_URL.replace(/\/$/,"")}/campionate/${path}.json`,opt)}catch(e){throw new Error("Nu mă pot conecta. Verifică internetul. Pe linkul din Claude nu merge, folosește linkul de GitHub.")}
+if(r.status===412)return{clash:true};if(!r.ok)throw new Error("Baza de date a refuzat cererea. Verifică regulile din Firebase.");
+return{data:await r.json(),tag:r.headers.get("ETag")}}
+async function addMe(code,name){for(let i=0;i<8;i++){
+const base=(await api(code)).data;if(!base)throw new Error("Nu există niciun campionat cu acest cod.");
+const{data,tag}=await api(code+"/players",{headers:{"X-Firebase-ETag":"true"}}),P=data||{};if(P[PID])return false;
+const used=Object.values(P).map(q=>q.t),free=base.pool.filter(x=>!used.includes(x[0]));if(!free.length)throw new Error("Nu mai sunt echipe libere.");
+const[t,st]=rnd(free);P[PID]={n:name,t,s:st,at:Date.now()};
+if(!(await api(code+"/players",{method:"PUT",headers:{"if-match":tag},body:JSON.stringify(P)})).clash)return true}
+throw new Error("Au intrat mai mulți deodată. Mai încearcă o dată.")}
+function busy(v){$("onNew").disabled=$("onEnter").disabled=v}
+async function enter(code,isNew){const name=$("onName").value.trim();if(!name)return say("Scrie mai întâi numele tău.");
+busy(true);say("Se încarcă...");
+try{if(isNew){const all=pool().map(t=>[t,stars(t)]);if(all.length<2)throw new Error("Prea puține echipe. Alege altă secțiune.");
+const A_="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";do code=Array.from({length:6},()=>rnd(A_)).join("");while((await api(code)).data);
+await api(code,{method:"PUT",body:JSON.stringify({host:PID,joc:`${V<24?"FIFA":"FC"} ${V} · ${cur}`,pool:all,started:false})})}
+reveal=await addMe(code,name);CODE=code;LS("cod",code);LS("onName",name);say("");last_="";await refresh()}
+catch(e){say(e.message)}busy(false)}
+function draw(c){const box=$("onBox");box.replaceChildren();$("onJoin").hidden=true;
+const P=c.players||{},ids=Object.keys(P).sort((a,b)=>P[a].at-P[b].at),me=P[PID];if(!me)return leave();
+const head=()=>box.append(mk("p",`Cod: ${CODE} (${c.joc})`));
+if(reveal){const d=mk("div","");d.className="duel";d.append(mk("p","Echipa ta este"),mk("h2",`${me.t} ${me.s}`),mk("button","Continuare",()=>{reveal=false;draw(c)}));head();box.append(d);return}
+head();box.append(mk("button","Trimite codul",()=>send(`Intră în campionatul meu FC! Cod: ${CODE}`)),mk("button","Ieși",leave));
+box.append(mk("h2",`Jucători (${ids.length})`));
+if(!c.started){for(const i of ids)box.append(mk("p",`${P[i].n}: ${P[i].t} ${P[i].s}`));
+if(c.host===PID){const b=mk("button","Generează meciurile",async()=>{try{await api(CODE,{method:"PATCH",body:'{"started":true}'});refresh()}catch(e){say(e.message)}});b.disabled=ids.length<2;box.append(b)}
+else box.append(mk("p","Așteptăm ca gazda să genereze meciurile."));return}
+const R={};for(const i of ids)R[i]={n:P[i].n,t:P[i].t,j:0,v:0,e:0,i:0,gm:0,gp:0,pt:0};
+const M_=[];for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){const k=[ids[a],ids[b]].sort(),key=k.join("_"),g=(c.scores||{})[key];M_.push({k,key,g});
+if(g)k.forEach((id,x)=>{const t=R[id];t.j++;t.gm+=g[x];t.gp+=g[1-x];if(g[x]>g[1-x]){t.v++;t.pt+=3}else if(g[x]===g[1-x]){t.e++;t.pt++}else t.i++})}
+const tb=mk("table",""),row=(v,tag)=>{const tr=mk("tr","");tr.append(...v.map(x=>mk(tag,x)));tb.append(tr)};
+row(["Jucător","M","V","E","Î","Gol","Pct"],"th");for(const t of Object.values(R).sort((a,b)=>b.pt-a.pt||(b.gm-b.gp)-(a.gm-a.gp)||b.gm-a.gm))row([`${t.n} (${t.t})`,t.j,t.v,t.e,t.i,`${t.gm}:${t.gp}`,t.pt],"td");
+const w=mk("div","");w.className="wide";w.append(tb);box.append(w,mk("h2","Meciuri"));
+const save=async(key,val)=>{try{await api(`${CODE}/scores/${key}`,{method:val?"PUT":"DELETE",body:val&&JSON.stringify(val)});refresh()}catch(e){say(e.message)}};
+for(const m of M_){const[a,b]=m.k.map(i=>P[i]),d=mk("div","");d.className="duel";d.append(mk("p",`${a.n} (${a.t}) vs ${b.n} (${b.t})`));
+const may=m.k.includes(PID)||c.host===PID;
+if(m.g){d.append(mk("p",`Scor: ${m.g[0]}-${m.g[1]}`));if(may)d.append(mk("button","Corectează",()=>save(m.key,null)))}
+else if(may){const f=[a,b].map((q,x)=>{const i=mk("input","");i.type="number";i.min=0;i.inputMode="numeric";i.className="gol";i.value=typed[m.key+x]||"";i.oninput=()=>typed[m.key+x]=i.value;i.setAttribute("aria-label",`Goluri ${q.n}`);return i});
+d.append(...f,mk("button","Salvează",()=>{if(f.some(i=>i.value===""||i.value<0))return;save(m.key,f.map(i=>Math.floor(+i.value)))}))}
+else d.append(mk("p","Nejucat"));box.append(d)}}
+async function refresh(){clearTimeout(poll);if(!CODE)return;
+try{const c=(await api(CODE)).data;if(!c){leave();return say("Campionatul nu mai există.")}
+const j=JSON.stringify(c)+reveal;if(j!==last_){last_=j;draw(c)}say("")}catch(e){say(e.message)}
+if(CODE)poll=setTimeout(refresh,5000)}
+function leave(){clearTimeout(poll);if(CODE)LS("ultim",CODE);CODE=null;LS("cod",null);last_="";$("onBox").replaceChildren();$("onJoin").hidden=false;$("onCode").value=LS("ultim")||""}
+$("onName").value=LS("onName")||"";
+$("onNew").onclick=()=>enter(null,true);
+$("onEnter").onclick=()=>{const c=$("onCode").value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c))return say("Codul are 6 caractere.");enter(c,false)};
+if(CODE){$("onJoin").hidden=true;if(DB_URL)refresh();else leave()}
 </script>
 </body>
 </html>
