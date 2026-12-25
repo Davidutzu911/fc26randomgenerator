@@ -31,7 +31,8 @@ label{display:block;margin-top:10px}
 select,.fld,#k1,#k2{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px;font:inherit}
 .ch{margin:8px 0 0;font-weight:700;border-top:1px solid var(--line);padding-top:8px}
 .ch:empty{display:none}
-#vm[hidden],#vt[hidden],#vc[hidden],#va[hidden],#out[hidden],#onJoin[hidden]{display:none}
+#vm[hidden],#vt[hidden],#vc[hidden],#va[hidden],#out[hidden],#onJoin[hidden],#accOut[hidden],#accYes[hidden]{display:none}
+#accList button{display:block;width:100%;margin-bottom:6px}
 #onBox button{margin:0 6px 6px 0}
 #lshare{width:100%;margin-top:8px}
 .wide{overflow-x:auto}
@@ -124,6 +125,12 @@ summary{cursor:pointer;margin-top:14px}
 <button id="start">Începe turneul</button>
 <div id="br" aria-live="polite"></div></div>
 <div id="vc" hidden><h2>Campionat online, cu cod</h2>
+<div id="accOut"><p>Cu un cont, campionatele te urmează pe orice telefon.</p>
+<label>Email<input id="accMail" class="fld" type="email" autocomplete="email"></label>
+<label>Parolă (minimum 6 caractere)<input id="accPass" class="fld" type="password" autocomplete="current-password"></label>
+<div id="accBtns"><button id="accIn">Intră în cont</button> <button id="accNew">Creează cont</button> <button id="accReset">Am uitat parola</button></div></div>
+<div id="accYes" hidden><p id="accWho"></p><button id="accExit">Ieși din cont</button><h2>Campionatele mele</h2><div id="accList"></div></div>
+<p id="accMsg" aria-live="polite"></p>
 <div id="onJoin"><label>Numele tău<input id="onName" class="fld" maxlength="20"></label>
 <button id="onNew">Creează campionat</button>
 <label>Codul primit<input id="onCode" class="fld" maxlength="6" autocapitalize="characters" autocomplete="off"></label>
@@ -592,7 +599,7 @@ busy(true);say("Se încarcă...");
 try{if(isNew){const all=pool().map(t=>[t,stars(t)]);if(all.length<2)throw new Error("Prea puține echipe. Alege altă secțiune.");
 const A_="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";do code=Array.from({length:6},()=>rnd(A_)).join("");while((await api(code)).data);
 await api(code,{method:"PUT",body:JSON.stringify({host:PID,joc:`${V<24?"FIFA":"FC"} ${V} · ${cur}`,pool:all,started:false})})}
-reveal=await addMe(code,name);CODE=code;LS("cod",code);LS("onName",name);say("");last_="";await refresh()}
+reveal=await addMe(code,name);CODE=code;LS("cod",code);LS("onName",name);say("");await remember(code);last_="";await refresh()}
 catch(e){say(e.message)}busy(false)}
 function draw(c){const box=$("onBox");box.replaceChildren();$("onJoin").hidden=true;
 const P=c.players||{},ids=Object.keys(P).sort((a,b)=>P[a].at-P[b].at),me=P[PID];if(!me)return leave();
@@ -624,6 +631,31 @@ function leave(){clearTimeout(poll);if(CODE)LS("ultim",CODE);CODE=null;LS("cod",
 $("onName").value=LS("onName")||"";
 $("onNew").onclick=()=>enter(null,true);
 $("onEnter").onclick=()=>{const c=$("onCode").value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c))return say("Codul are 6 caractere.");enter(c,false)};
+const API_KEY="AIzaSyDeam1OBsOoX0jn3Z3Tgvx-LqxOBOh9R6g";
+const ANON=PID;let ACC=null;try{ACC=JSON.parse(LS("cont"))}catch(e){}if(ACC)PID=ACC.uid;
+const tell=t=>$("accMsg").textContent=t;
+const ERR={EMAIL_EXISTS:"Există deja un cont cu acest email.",INVALID_LOGIN_CREDENTIALS:"Email sau parolă greșită.",INVALID_EMAIL:"Emailul nu e scris corect.",WEAK_PASSWORD:"Parola trebuie să aibă minimum 6 caractere.",MISSING_PASSWORD:"Scrie parola.",TOO_MANY_ATTEMPTS_TRY_LATER:"Prea multe încercări. Mai așteaptă puțin."};
+async function auth(what,body){let r;try{r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${what}?key=${API_KEY}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})}catch(e){throw new Error("Nu mă pot conecta. Contul merge pe linkul de GitHub.")}
+const d=await r.json();if(!r.ok){const c=((d.error||{}).message||"").split(" ")[0];throw new Error(ERR[c]||"Nu a mers: "+c)}return d}
+const keepAcc=()=>LS("cont",ACC&&JSON.stringify(ACC));
+async function token(){if(Date.now()<ACC.exp)return ACC.id;
+const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${API_KEY}`,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:`grant_type=refresh_token&refresh_token=${encodeURIComponent(ACC.ref)}`}),d=await r.json();
+if(!r.ok)throw new Error("Sesiunea a expirat. Ieși din cont și intră din nou.");ACC.id=d.id_token;ACC.ref=d.refresh_token;ACC.exp=Date.now()+(d.expires_in-60)*1000;keepAcc();return ACC.id}
+async function mine(path,opt){const r=await fetch(`${DB_URL}/users/${ACC.uid}/camp${path}.json?auth=${await token()}`,opt);if(!r.ok)throw new Error("Nu pot salva în cont. Verifică regulile din Firebase.");return r.json()}
+async function remember(code){if(!ACC)return;try{const joc=(await api(code+"/joc")).data;await mine("/"+code,{method:"PUT",body:JSON.stringify({joc,at:Date.now()})});await list()}catch(e){tell(e.message)}}
+async function list(){const box=$("accList");if(!ACC)return box.replaceChildren();
+try{const d=await mine("")||{};box.replaceChildren();const K=Object.keys(d).sort((a,b)=>d[b].at-d[a].at);
+if(!K.length)box.append(mk("p","Încă nu ai niciun campionat salvat."));
+for(const k of K)box.append(mk("button",`${k} · ${d[k].joc}`,()=>{CODE=k;LS("cod",k);last_="";reveal=false;refresh()}))}catch(e){tell(e.message)}}
+function account(){$("accOut").hidden=!!ACC;$("accYes").hidden=!ACC;$("accWho").textContent=ACC?`Conectat ca ${ACC.email}`:"";list()}
+async function sign(what){tell("Se încarcă...");
+try{const email=$("accMail").value.trim(),d=await auth(what,{email,password:$("accPass").value,returnSecureToken:true});
+leave();ACC={uid:d.localId,email:d.email,id:d.idToken,ref:d.refreshToken,exp:Date.now()+(d.expiresIn-60)*1000};PID=ACC.uid;keepAcc();$("accPass").value="";tell("");account()}catch(e){tell(e.message)}}
+$("accIn").onclick=()=>sign("signInWithPassword");
+$("accNew").onclick=()=>sign("signUp");
+$("accReset").onclick=async()=>{try{await auth("sendOobCode",{requestType:"PASSWORD_RESET",email:$("accMail").value.trim()});tell("Dacă există un cont cu acest email, primești un link de resetare. Verifică și Spam.")}catch(e){tell(e.message)}};
+$("accExit").onclick=()=>{leave();ACC=null;keepAcc();PID=ANON;tell("");account()};
+account();
 if(CODE){$("onJoin").hidden=true;if(DB_URL)refresh();else leave()}
 </script>
 </body>
