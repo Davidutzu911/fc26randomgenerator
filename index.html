@@ -32,7 +32,7 @@ select,.fld,#k1,#k2{display:block;width:100%;text-align:left;background:var(--ca
 .ch{margin:8px 0 0;font-weight:700;border-top:1px solid var(--line);padding-top:8px}
 .ch:empty{display:none}
 #vm[hidden],#vt[hidden],#vc[hidden],#va[hidden],#out[hidden],#onJoin[hidden],#accOut[hidden],#accYes[hidden]{display:none}
-#accList button{display:block;width:100%;margin-bottom:6px}
+#accList button,#devList button{display:block;width:100%;margin-bottom:6px}
 #onBox button{margin:0 6px 6px 0}
 #lshare{width:100%;margin-top:8px}
 .wide{overflow-x:auto}
@@ -134,7 +134,7 @@ summary{cursor:pointer;margin-top:14px}
 <div id="onJoin"><label>Numele tău<input id="onName" class="fld" maxlength="20"></label>
 <button id="onNew">Creează campionat</button>
 <label>Codul primit<input id="onCode" class="fld" maxlength="6" autocapitalize="characters" autocomplete="off"></label>
-<button id="onEnter">Intră în campionat</button></div>
+<button id="onEnter">Intră în campionat</button><div id="devList"></div></div>
 <p id="onMsg" aria-live="polite"></p><div id="onBox"></div>
 <h2>Campionat pe un singur telefon</h2><h2 id="src2"></h2>
 <label>Nume (3–8, câte unul pe rând)<textarea id="lnames" rows="4"></textarea></label>
@@ -291,7 +291,7 @@ function table(){const r=Q.p.map(p=>({...p,j:0,v:0,e:0,i:0,gm:0,gp:0,pt:0}));
 for(const m of Q.m){if(!m.g)continue;for(const x of[0,1]){const t=r[m.p[x]],f=m.g[x],c=m.g[1-x];t.j++;t.gm+=f;t.gp+=c;
 if(f>c){t.v++;t.pt+=3}else if(f===c){t.e++;t.pt++}else t.i++}}
 return r.sort((a,b)=>b.pt-a.pt||(b.gm-b.gp)-(a.gm-a.gp)||b.gm-a.gm)}
-function league(){try{localStorage.setItem("campionat",JSON.stringify(Q))}catch(e){}
+function league(){try{localStorage.setItem(CK(),JSON.stringify(Q))}catch(e){}
 const box=$("lg");box.replaceChildren();if(!Q)return;
 const tb=mk("table",""),row=(c,tag)=>{const tr=mk("tr","");tr.append(...c.map(v=>mk(tag,v)));tb.append(tr)};
 row(["Jucător","M","V","E","Î","Gol","Pct"],"th");const R=table();
@@ -573,7 +573,7 @@ m21["Naționale"]="Canada,Mexic,Statele Unite,Argentina,Chile,Bolivia,Columbia,P
 for(const t of m21["Naționale"])rm21[t]=rm21[t]||6;m21[ALL]=all(m21);
 const MN21={baieti:[["General",[ALL,"Naționale"]],["Competiții europene",Object.keys(EU21)],["Ligi",[...K21,"Liga MX","J1 League","Brazilia","America de Sud","Restul lumii"]]]};MN21.fete=MN21.baieti;
 const FC21={M:m21,Fm:m21,RM:rm21,RF:rm21,MENU:MN21};
-function version(v){$("gen").disabled=v<23;if(v<23&&C.gen==="fete"){C.gen="baieti";$("gen").value="baieti";apply()}V=v;({M,Fm,RM,RF,MENU}=v===27?NEW:v===25?FC25:v===24?FC24:v===23?FC23:v===22?FC22:v===21?FC21:OLD);$("ttl").textContent=`FIFA/FC Randomize Team Selector – ${v<24?"FIFA":"FC"} ${v}`;menu();view("app")}
+function version(v){$("gen").disabled=v<23;if(v<23&&C.gen==="fete"){C.gen="baieti";$("gen").value="baieti";apply()}V=v;({M,Fm,RM,RF,MENU}=v===27?NEW:v===25?FC25:v===24?FC24:v===23?FC23:v===22?FC22:v===21?FC21:OLD);$("ttl").textContent=`FIFA/FC Randomize Team Selector – ${v<24?"FIFA":"FC"} ${v}`;menu();view("app");onGame()}
 $("go").onclick=spin;$("gear").onclick=()=>{for(const p of[1,2])$("l"+p).textContent=$("n"+p).value||"Player "+p;$("dlg").showModal()};menu();
 
 // Pune aici adresa bazei de date Firebase (Realtime Database), între ghilimele
@@ -601,11 +601,11 @@ const A_="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";do code=Array.from({length:6},()=>rn
 await api(code,{method:"PUT",body:JSON.stringify({host:PID,joc:`${V<24?"FIFA":"FC"} ${V} · ${cur}`,pool:all,started:false})})}
 reveal=await addMe(code,name);CODE=code;LS("cod",code);LS("onName",name);say("");await remember(code);last_="";await refresh()}
 catch(e){say(e.message)}busy(false)}
-function draw(c){const box=$("onBox");box.replaceChildren();$("onJoin").hidden=true;
+function draw(c){keepDev(CODE,c.joc);const box=$("onBox");box.replaceChildren();$("onJoin").hidden=true;
 const P=c.players||{},ids=Object.keys(P).sort((a,b)=>P[a].at-P[b].at),me=P[PID];if(!me)return leave();
 const head=()=>box.append(mk("p",`Cod: ${CODE} (${c.joc})`));
 if(reveal){const d=mk("div","");d.className="duel";d.append(mk("p","Echipa ta este"),mk("h2",`${me.t} ${me.s}`),mk("button","Continuare",()=>{reveal=false;draw(c)}));head();box.append(d);return}
-head();box.append(mk("button","Trimite codul",()=>send(`Intră în campionatul meu FC! Cod: ${CODE}`)),mk("button","Ieși",leave));
+head();box.append(mk("button","Trimite codul",()=>send(`Intră în campionatul meu FC! Cod: ${CODE}`)),mk("button","← Campionat nou",leave));
 box.append(mk("h2",`Jucători (${ids.length})`));
 if(!c.started){for(const i of ids)box.append(mk("p",`${P[i].n}: ${P[i].t} ${P[i].s}`));
 if(c.host===PID){const b=mk("button","Generează meciurile",async()=>{try{await api(CODE,{method:"PATCH",body:'{"started":true}'});refresh()}catch(e){say(e.message)}});b.disabled=ids.length<2;box.append(b)}
@@ -627,7 +627,16 @@ async function refresh(){clearTimeout(poll);if(!CODE)return;
 try{const c=(await api(CODE)).data;if(!c){leave();return say("Campionatul nu mai există.")}
 const j=JSON.stringify(c)+reveal;if(j!==last_){last_=j;draw(c)}say("")}catch(e){say(e.message)}
 if(CODE)poll=setTimeout(refresh,5000)}
-function leave(){clearTimeout(poll);if(CODE)LS("ultim",CODE);CODE=null;LS("cod",null);last_="";$("onBox").replaceChildren();$("onJoin").hidden=false;$("onCode").value=LS("ultim")||""}
+function leave(){clearTimeout(poll);if(CODE)LS("ultim",CODE);CODE=null;LS("cod",null);last_="";$("onBox").replaceChildren();$("onJoin").hidden=false;$("onCode").value="";devices()}
+const CK=()=>V===26?"campionat":"campionat"+V;
+const devs=()=>{try{return JSON.parse(LS("coduri"))||{}}catch(e){return{}}};
+function keepDev(code,joc){const d=devs();if(d[code]&&d[code].joc===joc)return;d[code]={joc,at:Date.now()};LS("coduri",JSON.stringify(d))}
+const openCamp=k=>{CODE=k;LS("cod",k);last_="";reveal=false;refresh()};
+function devices(){const box=$("devList"),d=devs();box.replaceChildren();if(ACC)return;
+const K=Object.keys(d).sort((a,b)=>d[b].at-d[a].at);if(K.length)box.append(mk("h2","Campionatele de pe acest telefon"));
+for(const k of K){const b=mk("button",`${k} · ${d[k].joc}`,()=>openCamp(k));box.append(b)}}
+function onGame(){try{Q=JSON.parse(LS(CK()))}catch(e){Q=null}league();
+if(CODE&&!String((devs()[CODE]||{}).joc).startsWith(`${V<24?"FIFA":"FC"} ${V} ·`))leave();else devices()}
 $("onName").value=LS("onName")||"";
 $("onNew").onclick=()=>enter(null,true);
 $("onEnter").onclick=()=>{const c=$("onCode").value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c))return say("Codul are 6 caractere.");enter(c,false)};
@@ -655,7 +664,7 @@ $("accIn").onclick=()=>sign("signInWithPassword");
 $("accNew").onclick=()=>sign("signUp");
 $("accReset").onclick=async()=>{try{await auth("sendOobCode",{requestType:"PASSWORD_RESET",email:$("accMail").value.trim()});tell("Dacă există un cont cu acest email, primești un link de resetare. Verifică și Spam.")}catch(e){tell(e.message)}};
 $("accExit").onclick=()=>{leave();ACC=null;keepAcc();PID=ANON;tell("");account()};
-account();
+account();devices();
 if(CODE){$("onJoin").hidden=true;if(DB_URL)refresh();else leave()}
 </script>
 </body>
